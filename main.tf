@@ -143,7 +143,7 @@ locals {
 }
 
 resource "aws_subnet" "public" {
-  count = local.create_public_subnets && (!var.one_nat_gateway_per_az || local.len_public_subnets >= length(var.azs)) ? local.len_public_subnets : 0
+  count = local.create_public_subnets ? local.len_public_subnets : 0
 
   region = var.region
 
@@ -1255,6 +1255,13 @@ resource "aws_nat_gateway" "this" {
     var.tags,
     var.nat_gateway_tags,
   )
+
+  lifecycle {
+    precondition {
+      condition     = var.single_nat_gateway || !var.one_nat_gateway_per_az || local.len_public_subnets >= length(var.azs)
+      error_message = "When `one_nat_gateway_per_az = true` and `single_nat_gateway = false`, the number of `public_subnets` must be greater than or equal to the number of availability zones in `azs`."
+    }
+  }
 
   depends_on = [aws_internet_gateway.this]
 }
