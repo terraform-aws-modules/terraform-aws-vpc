@@ -667,3 +667,8 @@ output "name" {
   description = "The name of the VPC specified as argument to this module"
   value       = var.name
 }
+
+output "tags" {
+  description = "The tags of the VPC"
+  value       = try(aws_vpc.this.tags, null)
+}
