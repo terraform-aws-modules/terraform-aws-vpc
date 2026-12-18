@@ -670,5 +670,5 @@ output "name" {
 
 output "tags" {
   description = "The tags of the VPC"
-  value       = aws.vpc.tags
+  value       = try(aws_vpc.this.tags, null)
 }
