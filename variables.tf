@@ -192,7 +192,7 @@ variable "dhcp_options_tags" {
 }
 
 ################################################################################
-# Publiс Subnets
+# Publi? Subnets
 ################################################################################
 
 variable "public_subnets" {
@@ -1260,6 +1260,12 @@ variable "external_nat_ip_ids" {
 variable "external_nat_ips" {
   description = "List of EIPs to be used for `nat_public_ips` output (used in combination with reuse_nat_ips and external_nat_ip_ids)"
   type        = list(string)
+  default     = []
+}
+
+variable "secondary_nat_gateway_ips" {
+  description = "List of lists of secondary EIP allocation IDs to associate with NAT Gateways. The outer list corresponds to the NAT Gateway index, and the inner list contains the allocation IDs for that specific NAT Gateway."
+  type        = list(list(string))
   default     = []
 }
 
