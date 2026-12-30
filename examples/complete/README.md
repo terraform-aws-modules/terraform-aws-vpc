@@ -2,7 +2,7 @@
 
 Configuration in this directory creates set of VPC resources which may be sufficient for staging or production environment (look into [simple](../simple) for more simplified setup).
 
-There are public, private, database, ElastiCache, intra (private w/o Internet access) subnets, and NAT Gateways created in each availability zone.
+This example creates public, private, database, ElastiCache, Redshift and intra subnets in each of three Availability Zones. With `single_nat_gateway = true`, the private subnets share one NAT gateway in the first public subnet.
 
 ## Usage
 

@@ -1,8 +1,8 @@
 # Simple VPC with secondary CIDR blocks
 
-Configuration in this directory creates set of VPC resources across multiple CIDR blocks.
+This example creates one public subnet and three private subnets in each of three Availability Zones. Each zone has one private subnet in the primary CIDR block and one in each of the two secondary CIDR blocks.
 
-There is a public and private subnet created per availability zone in addition to single NAT Gateway shared between all 3 availability zones.
+The example sets `enable_nat_gateway = false`, so it creates no NAT gateways.
 
 ## Usage
 
@@ -14,7 +14,7 @@ terraform plan
 terraform apply
 ```
 
-Note that this example may create resources which can cost money (AWS Elastic IP, for example). Run `terraform destroy` when you don't need these resources.
+Run `terraform destroy` when you don't need these resources.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
