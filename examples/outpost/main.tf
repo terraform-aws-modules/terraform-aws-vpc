@@ -139,7 +139,7 @@ module "vpc" {
   # IPv6
   enable_ipv6                                    = true
   outpost_subnet_assign_ipv6_address_on_creation = true
-  outpost_subnet_ipv6_prefixes                   = [2, 3, 4]
+  outpost_subnet_ipv6_prefixes                   = [2, 3]
 
   # NAT Gateway
   enable_nat_gateway = true
@@ -155,7 +155,7 @@ module "vpc" {
   outpost_subnet_suffix = "outpost"
   outpost_subnet_tags   = { Tier = "outpost" }
 
-  # Outpost subnets are IPv4 only here, so the IPv6 and DNS-on-launch options stay off
+  # Both Outpost subnets are dual-stack and use IP-based hostnames
   outpost_subnet_ipv6_native                                    = false
   outpost_subnet_enable_dns64                                   = false
   outpost_subnet_enable_resource_name_dns_a_record_on_launch    = false
