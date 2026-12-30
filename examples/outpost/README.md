@@ -1,8 +1,8 @@
 # VPC with Outpost Subnet
 
-Configuration in this directory creates a VPC with public, private, and private outpost subnets.
+This example creates a VPC with public and private subnets in the Region and two dual-stack subnets on an Outpost. Each Outpost subnet gets one IPv4 CIDR block and one IPv6 /64. The example does not require a customer-owned IPv4 pool.
 
-This configuration uses data-source to find an available Outpost by name. Change it according to your needs in order to run this example.
+Before deploying, update the Region, IAM role ARN and Outpost name in [main.tf](main.tf) to match your environment.
 
 [Read more about AWS regions, availability zones and local zones](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html#concepts-regions-availability-zones).
 
@@ -17,6 +17,15 @@ terraform apply
 ```
 
 Note that this example may create resources which can cost money (AWS Elastic IP, for example). Run `terraform destroy` when you don't need these resources.
+
+## Test without an Outpost
+
+With Terraform 1.11 or later, you can check the planned IPv4 and IPv6 CIDR blocks without AWS credentials. The test uses a mock AWS provider.
+
+```bash
+terraform init
+terraform test -test-directory=mock-tests
+```
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements

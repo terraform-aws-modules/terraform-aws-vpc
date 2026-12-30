@@ -1047,6 +1047,9 @@ resource "aws_network_acl_rule" "intra_outbound" {
 
 locals {
   create_outpost_subnets = local.create_vpc && local.len_outpost_subnets > 0
+
+  # The provider requires a pool whenever the mapping argument is set, even to false.
+  omit_customer_owned_ip_mapping = var.customer_owned_ipv4_pool == null && var.map_customer_owned_ip_on_launch == false
 }
 
 resource "aws_subnet" "outpost" {
@@ -1063,7 +1066,7 @@ resource "aws_subnet" "outpost" {
   enable_resource_name_dns_a_record_on_launch    = !var.outpost_subnet_ipv6_native && var.outpost_subnet_enable_resource_name_dns_a_record_on_launch
   ipv6_cidr_block                                = var.enable_ipv6 && length(var.outpost_subnet_ipv6_prefixes) > 0 ? cidrsubnet(aws_vpc.this[0].ipv6_cidr_block, 8, var.outpost_subnet_ipv6_prefixes[count.index]) : null
   ipv6_native                                    = var.enable_ipv6 && var.outpost_subnet_ipv6_native
-  map_customer_owned_ip_on_launch                = var.map_customer_owned_ip_on_launch
+  map_customer_owned_ip_on_launch                = local.omit_customer_owned_ip_mapping ? null : var.map_customer_owned_ip_on_launch
   outpost_arn                                    = var.outpost_arn
   private_dns_hostname_type_on_launch            = var.outpost_subnet_private_dns_hostname_type_on_launch
   vpc_id                                         = local.vpc_id
