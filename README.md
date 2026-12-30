@@ -32,46 +32,37 @@ module "vpc" {
 
 ## External NAT Gateway IPs
 
-By default this module will provision new Elastic IPs for the VPC's NAT Gateways.
-This means that when creating a new VPC, new IPs are allocated, and when that VPC is destroyed those IPs are released.
-Sometimes it is handy to keep the same IPs even after the VPC is destroyed and re-created.
-To that end, it is possible to assign existing IPs to the NAT Gateways.
-This prevents the destruction of the VPC from releasing those IPs, while making it possible that a re-created VPC uses the same IPs.
-
-To achieve this, allocate the IPs outside the VPC module declaration.
+By default, the module allocates one Elastic IP per NAT gateway and releases those IPs when you destroy the module. To keep the same IPs when you recreate the VPC, manage them outside the module and pass their allocation IDs to `external_nat_ip_ids` with `reuse_nat_ips = true`.
 
 ```hcl
 resource "aws_eip" "nat" {
-  count = 3
-
-  vpc = true
+  count  = 3
+  domain = "vpc"
 }
-```
 
-Then, pass the allocated IPs as a parameter to this module.
-
-```hcl
 module "vpc" {
   source = "terraform-aws-modules/vpc/aws"
 
-  # The rest of arguments are omitted for brevity
+  name = "my-vpc"
+  cidr = "10.0.0.0/16"
+
+  azs             = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
+  private_subnets = ["10.0.1.0/24", "10.0.2.0/24"]
+  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
 
   enable_nat_gateway  = true
-  single_nat_gateway  = false
-  reuse_nat_ips       = true                    # <= Skip creation of EIPs for the NAT Gateways
-  external_nat_ip_ids = "${aws_eip.nat.*.id}"   # <= IPs specified here as input to the module
+  reuse_nat_ips       = true
+  external_nat_ip_ids = aws_eip.nat[*].id
 }
 ```
 
-Note that in the example we allocate 3 IPs because we will be provisioning 3 NAT Gateways (due to `single_nat_gateway = false` and having 3 subnets).
-If, on the other hand, `single_nat_gateway = true`, then `aws_eip.nat` would only need to allocate 1 IP.
-Passing the IPs into the module is done by setting two variables `reuse_nat_ips = true` and `external_nat_ip_ids = "${aws_eip.nat.*.id}"`.
+With three public subnets and two private subnets, the [default NAT gateway count](#default-nat-gateway-count) is three, so this example allocates three Elastic IPs. If you set `single_nat_gateway = true`, set `count = 1` on `aws_eip.nat`.
 
 ## NAT Gateway Scenarios
 
-This module supports three scenarios for creating NAT gateways. Each will be explained in further detail in the corresponding sections.
+NAT gateways are disabled by default. When you set `enable_nat_gateway = true`, the module supports three scenarios.
 
-- One NAT Gateway per subnet (default behavior)
+- Default NAT Gateway count
   - `enable_nat_gateway = true`
   - `single_nat_gateway = false`
   - `one_nat_gateway_per_az = false`
@@ -86,19 +77,42 @@ This module supports three scenarios for creating NAT gateways. Each will be exp
 
 If both `single_nat_gateway` and `one_nat_gateway_per_az` are set to `true`, then `single_nat_gateway` takes precedence.
 
-### One NAT Gateway per subnet (default)
+<a name="one-nat-gateway-per-subnet-default"></a>
 
-By default, the module will determine the number of NAT Gateways to create based on the `max()` of the private subnet lists (`database_subnets`, `elasticache_subnets`, `private_subnets`, and `redshift_subnets`). The module **does not** take into account the number of `intra_subnets`, since the latter are designed to have no Internet access via NAT Gateway. For example, if your configuration looks like the following:
+### Default NAT Gateway count
+
+When you enable NAT gateways and leave both `single_nat_gateway` and `one_nat_gateway_per_az` set to `false`, the longest of these lists determines how many NAT gateways the module creates.
+
+- `public_subnets`
+- `private_subnets`
+- `database_subnets`
+- `elasticache_subnets`
+- `redshift_subnets`
+
+The module also considers the corresponding IPv6 prefix lists, such as `public_subnet_ipv6_prefixes`. Intra and Outpost subnets do not affect the count.
+
+This example creates five NAT gateways because `private_subnets` has five entries.
 
 ```hcl
-database_subnets    = ["10.0.21.0/24", "10.0.22.0/24"]
-elasticache_subnets = ["10.0.31.0/24", "10.0.32.0/24"]
-private_subnets     = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24", "10.0.4.0/24", "10.0.5.0/24"]
-redshift_subnets    = ["10.0.41.0/24", "10.0.42.0/24"]
-intra_subnets       = ["10.0.51.0/24", "10.0.52.0/24", "10.0.53.0/24"]
+module "vpc" {
+  source = "terraform-aws-modules/vpc/aws"
+
+  name = "my-vpc"
+  cidr = "10.0.0.0/16"
+
+  azs                 = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
+  public_subnets      = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
+  private_subnets     = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24", "10.0.4.0/24", "10.0.5.0/24"]
+  database_subnets    = ["10.0.21.0/24", "10.0.22.0/24"]
+  elasticache_subnets = ["10.0.31.0/24", "10.0.32.0/24"]
+  redshift_subnets    = ["10.0.41.0/24", "10.0.42.0/24"]
+  intra_subnets       = ["10.0.51.0/24", "10.0.52.0/24", "10.0.53.0/24"]
+
+  enable_nat_gateway = true
+}
 ```
 
-Then `5` NAT Gateways will be created since `5` private subnet CIDR blocks were specified.
+If you reduce `private_subnets` to two entries, the module still creates three NAT gateways because `public_subnets` has three entries.
 
 ### Single NAT Gateway
 

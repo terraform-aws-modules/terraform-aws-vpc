@@ -2,7 +2,9 @@
 
 Configuration in this directory creates set of VPC resources which may be sufficient for staging or production environment (look into [simple](../simple) for more simplified setup).
 
-There are public, private, database, ElastiCache, Redshift subnets, NAT Gateways created in each availability zone. **This example sets up separate private route for database, elasticache and redshift subnets.**.
+This example creates public, private, database, ElastiCache, Redshift and intra subnets in each of three Availability Zones. With `single_nat_gateway = true`, the private subnets share one NAT gateway in the first public subnet.
+
+The example creates one route table for the database subnets, one for the ElastiCache subnets and one for the Redshift subnets.
 
 ## Usage
 
